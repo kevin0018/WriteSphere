@@ -23,9 +23,10 @@ public class PublicWorksController {
 
     @GetMapping("/works")
     PublishedWorks.Page list(@RequestParam(required = false) Work.Genre genre,
+                             @RequestParam(name = "q", required = false) String query,
                              @RequestParam(required = false) Instant before,
                              @RequestParam(required = false) UUID beforeId) {
-        return queries.list(genre, cursor(before, beforeId));
+        return queries.list(genre, query, cursor(before, beforeId));
     }
 
     @GetMapping("/works/{id}")

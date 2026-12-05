@@ -16,6 +16,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class PostgresPublishedWorks implements PublishedWorks.ReadModel {
+    // Normalize decomposed accents too; ñ remains a different letter from n.
+    private static final String FOLD_SEARCH =
+            "lower(translate(normalize(%s, NFC), 'ÁÉÍÓÚÜÑáéíóúü', 'aeiouuñaeiouu'))";
+    private static final String SEARCH_FILTER = (" AND (strpos(%s, %s) > 0 OR strpos(%s, %s) > 0)")
+            .formatted(FOLD_SEARCH.formatted("title"), FOLD_SEARCH.formatted(":search"),
+                    FOLD_SEARCH.formatted("pen_name"), FOLD_SEARCH.formatted(":search"));
     private final JdbcClient jdbc;
 
     public PostgresPublishedWorks(JdbcClient jdbc) {
@@ -23,17 +29,20 @@ public class PostgresPublishedWorks implements PublishedWorks.ReadModel {
     }
 
     @Override
-    public List<PublishedWorks.Summary> list(UUID authorId, Work.Genre genre, PublishedWorks.Cursor before, int limit) {
+    public List<PublishedWorks.Summary> list(UUID authorId, Work.Genre genre, String search,
+                                              PublishedWorks.Cursor before, int limit) {
         String sql = """
                 SELECT id, author_id, pen_name, genre, title, left(body, 201) AS excerpt, published_at
                 FROM published_works WHERE true
                 """;
         if (authorId != null) sql += " AND author_id = :author";
         if (genre != null) sql += " AND genre = :genre";
+        if (search != null) sql += SEARCH_FILTER;
         if (before != null) sql += " AND (published_at, id) < (:before, :id)";
         var query = jdbc.sql(sql + " ORDER BY published_at DESC, id DESC LIMIT :limit").param("limit", limit);
         if (authorId != null) query.param("author", authorId);
         if (genre != null) query.param("genre", genre.name());
+        if (search != null) query.param("search", search);
         if (before != null) query.param("before", before.publishedAt().atOffset(ZoneOffset.UTC)).param("id", before.id());
         return query.query(PostgresPublishedWorks::summary).list();
     }

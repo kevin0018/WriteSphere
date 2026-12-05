@@ -3,6 +3,7 @@ package com.writesphere.writesphere;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -110,6 +111,7 @@ class PublicationJourneyTests {
 
         author.change("POST", editor + "/withdraw", Map.of("version", version(corrected)), 200);
         anonymous.get(publicLink, 404);
+        assertThat(ids(anonymous.get(searchPath("Otro título"), 200).get("items"))).doesNotContain(id);
         assertThat(ids(anonymous.get("/api/public/works?genre=POEM", 200).get("items"))).doesNotContain(id);
         assertThat(ids(anonymous.get(profile, 200).get("works").get("items"))).isEmpty();
         assertThat(ids(reader.get("/api/bookshelf", 200))).isEmpty();
@@ -182,6 +184,72 @@ class PublicationJourneyTests {
         assertThat(last.get("items").size()).isEqualTo(1);
         assertThat(ids(first.get("items"))).doesNotContainAnyElementsOf(ids(last.get("items")));
         assertThat(last.get("next").isNull()).isTrue();
+    }
+
+    @Test
+    void publicSearchMatchesLiteralTitlesAndPenNamesOfPublishedWorks() throws Exception {
+        register("author");
+        UUID author = jdbc.sql("SELECT id FROM accounts WHERE email = ?")
+                .param(email("author")).query(UUID.class).single();
+        jdbc.sql("UPDATE accounts SET pen_name = ? WHERE id = ?").params("ÍÑigo " + fixture, author).update();
+        var sameTime = OffsetDateTime.parse("2026-11-22T12:00:00Z");
+        String poem = insertWork(author, "POEM", "Canción " + fixture + " 100%_real", "PUBLISHED", sameTime);
+        String microfiction = insertWork(author, "MICROFICTION", "Crónica " + fixture, "PUBLISHED", sameTime);
+        insertWork(author, "POEM", "Canción " + fixture + " 100x-real", "DRAFT", sameTime);
+        insertWork(author, "POEM", "Canción " + fixture + " 100%_real", "HIDDEN", sameTime);
+        String other = insertWork(author, "POEM", "Canción " + fixture + " 100x-real", "PUBLISHED", sameTime);
+
+        var anonymous = new Client();
+        assertThat(ids(anonymous.get(searchPath("  CANCIO\u0301N " + fixture + "  "), 200).get("items")))
+                .containsExactlyInAnyOrder(poem, other);
+        assertThat(ids(anonymous.get(searchPath("100%_real"), 200).get("items"))).contains(poem).doesNotContain(other);
+        assertThat(ids(anonymous.get(searchPath("iÑigo " + fixture), 200).get("items")))
+                .containsExactlyInAnyOrder(poem, microfiction, other);
+        assertThat(ids(anonymous.get(searchPath("inigo " + fixture), 200).get("items"))).isEmpty();
+        assertThat(ids(anonymous.get(searchPath(fixture) + "&genre=MICROFICTION", 200).get("items")))
+                .containsExactly(microfiction);
+        var invalid = anonymous.get(searchPath("a".repeat(161)), 400);
+        assertThat(invalid.get("code").asText()).isEqualTo("invalid_search");
+    }
+
+    @Test
+    void searchRetainsItsGenreAndTermAcrossCursorPages() throws Exception {
+        register("author");
+        UUID author = jdbc.sql("SELECT id FROM accounts WHERE email = ?")
+                .param(email("author")).query(UUID.class).single();
+        var sameTime = OffsetDateTime.parse("2026-11-22T12:00:00Z");
+        String title = "Cuaderno " + fixture;
+        for (int index = 0; index < 13; index++) {
+            insertWork(author, "POEM", title, "PUBLISHED", sameTime);
+        }
+        insertWork(author, "MICROFICTION", title, "PUBLISHED", sameTime);
+        insertWork(author, "POEM", "Otro", "PUBLISHED", sameTime);
+
+        var anonymous = new Client();
+        String path = searchPath(title) + "&genre=POEM";
+        var first = anonymous.get(path, 200);
+        var next = first.get("next");
+        var last = anonymous.get(path + "&before=" + next.get("publishedAt").asText()
+                + "&beforeId=" + next.get("id").asText(), 200);
+        assertThat(first.get("items").size()).isEqualTo(12);
+        assertThat(last.get("items").size()).isEqualTo(1);
+        assertThat(ids(first.get("items"))).doesNotContainAnyElementsOf(ids(last.get("items")));
+        assertThat(last.get("items").get(0).get("genre").asText()).isEqualTo("POEM");
+        assertThat(last.get("items").get(0).get("title").asText()).isEqualTo(title);
+        assertThat(last.get("next").isNull()).isTrue();
+    }
+
+    private String insertWork(UUID author, String genre, String title, String state, OffsetDateTime time) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO works (id, author_id, genre, title, body, state, version, created_at, updated_at, published_at)
+                VALUES (?, ?, ?, ?, 'Verso', ?, 0, ?, ?, ?)
+                """).params(id, author, genre, title, state, time, time, time).update();
+        return id.toString();
+    }
+
+    private static String searchPath(String q) {
+        return "/api/public/works?q=" + URLEncoder.encode(q, StandardCharsets.UTF_8);
     }
 
     private Client member(String role) throws Exception {
