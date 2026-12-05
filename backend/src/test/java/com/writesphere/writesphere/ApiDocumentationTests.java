@@ -60,6 +60,12 @@ class ApiDocumentationTests {
                 .isEqualTo("Frente al mar");
         assertThat(paths.path("/api/accounts").at("/post/requestBody/content/application~1json/example/penName").asText())
                 .isEqualTo("Seaside Reader");
+        assertThat(paths.path("/api/public/works").at("/get/responses/400/content/application~1json/example/code").asText())
+                .isEqualTo("invalid_cursor");
+        assertThat(paths.path("/api/public/works/{id}").at("/get/responses/404/content/application~1json/example/code").asText())
+                .isEqualTo("work_not_found");
+        assertThat(paths.path("/api/editor/works/{id}").at("/put/responses/409/content/application~1json/example/code").asText())
+                .isEqualTo("work_conflict");
 
         // Enabling documentation must not make any new API call anonymously writable.
         assertThat(get("/api/editor/works").statusCode()).isEqualTo(401);

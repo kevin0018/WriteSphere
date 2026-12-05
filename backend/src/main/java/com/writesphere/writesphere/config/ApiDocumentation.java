@@ -109,6 +109,21 @@ class ApiDocumentation {
             responseExample(api.getPaths().get("/api/public/works").getGet().getResponses().get("200"), page);
             responseExample(api.getPaths().get("/api/csrf").getGet().getResponses().get("200"),
                     Map.of("header", "X-CSRF-TOKEN", "token", "<session-specific-token>"));
+            var feed = api.getPaths().get("/api/public/works").getGet();
+            feed.getParameters().stream().filter(parameter -> "q".equals(parameter.getName())).findFirst()
+                    .ifPresent(parameter -> parameter.example("mar").description(
+                            "Case- and accent-insensitive title or pen-name search (up to 160 characters)."));
+            problem(feed, "400", "Invalid search or cursor", "invalid_cursor");
+            problem(api.getPaths().get("/api/public/works/{id}").getGet(), "404",
+                    "No published work has this ID", "work_not_found");
+            var editorWork = api.getPaths().get("/api/editor/works/{id}");
+            problem(editorWork.getGet(), "404", "Work does not exist or is not owned by this account", "work_not_found");
+            for (var write : List.of(editorWork.getPut(),
+                    api.getPaths().get("/api/editor/works/{id}/publish").getPost(),
+                    api.getPaths().get("/api/editor/works/{id}/withdraw").getPost())) {
+                problem(write, "404", "Work does not exist or is not owned by this account", "work_not_found");
+                problem(write, "409", "Stale work version or a state conflict", "work_conflict");
+            }
         };
     }
 
@@ -140,6 +155,13 @@ class ApiDocumentation {
     private static RequestBody body(String mediaType, Schema<?> schema, Object example) {
         return new RequestBody().required(true)
                 .content(new Content().addMediaType(mediaType, new MediaType().schema(schema).example(example)));
+    }
+
+    private static void problem(Operation operation, String status, String description, String exampleCode) {
+        operation.getResponses().addApiResponse(status, new ApiResponse().description(description)
+                .content(new Content().addMediaType(JSON, new MediaType()
+                        .schema(new ObjectSchema().addProperty("code", new StringSchema()))
+                        .example(Map.of("code", exampleCode)))));
     }
 
     private static void requestExample(Operation operation, Object example) {
