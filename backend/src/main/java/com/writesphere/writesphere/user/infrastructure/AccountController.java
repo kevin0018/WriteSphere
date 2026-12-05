@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.writesphere.writesphere.user.application.RegisterAccount;
 import com.writesphere.writesphere.user.domain.Account;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -40,7 +41,7 @@ public class AccountController {
     }
 
     @GetMapping("/csrf")
-    Map<String, String> csrf(CsrfToken token) {
+    Map<String, String> csrf(@Parameter(hidden = true) CsrfToken token) {
         return Map.of("header", token.getHeaderName(), "token", token.getToken());
     }
 

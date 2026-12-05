@@ -1,37 +1,34 @@
 # WriteSphere
 
-WriteSphere es una aplicación web para escribir, publicar y leer poemas y
-microrrelatos en español. Incluye un editor con autoguardado y control de
-versiones, una estantería personal, acceso con contraseña o passkey y
-moderación de reportes.
+WriteSphere is a web app for writing, publishing, and reading poems and
+flash fiction in Spanish. It includes an autosaving editor with version
+checks, a private bookshelf, password and passkey sign-in, and report
+moderation.
 
-## Arquitectura
+## Quick start with Docker
 
-| Componente | Implementación |
-| --- | --- |
-| [Frontend](frontend/) | Angular 22 con TypeScript, renderizado en servidor para las vistas públicas, Tailwind CSS y Spartan NG. |
-| [Backend](backend/) | API REST con Spring Boot 4, Java 25, Spring Security y Spring Data JPA. |
-| [Persistencia](database/database-schema.md) | PostgreSQL 18 y migraciones versionadas con Flyway. |
-
-## Ejecución con Docker
-
-Con Docker y Docker Compose instalados, ejecuta desde la raíz del repositorio:
+Install Git and Docker with the Compose v2 plugin, then run:
 
 ```sh
+git clone https://github.com/kevin0018/WriteSphere.git
+cd WriteSphere
 docker compose up --build -d --wait
 ```
 
-Abre [localhost:4000](http://localhost:4000). El volumen `postgres` conserva los
-datos al detener el entorno con `docker compose down`. Si la API ya está en
-marcha, puedes reconstruir solo el frontend con
-`docker compose up -d --build --no-deps web`.
+Open [localhost:4000](http://localhost:4000). The first build can take a few
+minutes. Use `docker compose logs -f` to watch startup and
+`docker compose down` to stop the stack. PostgreSQL data stays in the
+`postgres` volume unless you remove it explicitly.
 
-## Desarrollo local
+## Develop from source
 
-Necesitas Node.js 26.13.1, pnpm 11.25.0, JDK 25 y Docker Compose. El Maven
-Wrapper utiliza Maven 3.9.11.
+You need JDK 25, Node.js 26.13.1 (see [`frontend/.nvmrc`](frontend/.nvmrc)),
+pnpm 11.25.0, and a PostgreSQL 18 instance. The Maven Wrapper downloads Maven
+3.9.11, so you do not need a separate Maven installation. The commands below
+use Docker Compose only for the database; stop the full Docker stack first
+if you already started it.
 
-Inicia PostgreSQL y la API desde la raíz:
+From the repository root, start PostgreSQL and the API:
 
 ```sh
 docker compose up -d --wait db
@@ -39,12 +36,13 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-En Windows, usa `mvnw.cmd`. La API escucha en el puerto 8080 y Flyway aplica
-las migraciones al arrancar. Para usar otra instancia de PostgreSQL,
-configura `WRITESPHERE_DB_URL`, `WRITESPHERE_DB_USER` y
-`WRITESPHERE_DB_PASSWORD`.
+On Windows PowerShell, run `.\mvnw.cmd spring-boot:run` in place of
+`./mvnw spring-boot:run`. The API listens on port 8080, and Flyway applies
+migrations on startup. To use your own PostgreSQL database instead of the
+Compose service, set `WRITESPHERE_DB_URL` (a JDBC URL),
+`WRITESPHERE_DB_USER`, and `WRITESPHERE_DB_PASSWORD` before starting the API.
 
-En otra terminal, arranca el frontend:
+In a second terminal at the repository root, start Angular:
 
 ```sh
 cd frontend
@@ -52,19 +50,30 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-Abre [localhost:4200](http://localhost:4200) para desarrollar con recarga
-automática. Para probar el renderizado en servidor, ejecuta `pnpm build` y
-`pnpm serve:ssr:frontend` desde `frontend` y abre
-[localhost:4000](http://localhost:4000).
+Open [localhost:4200](http://localhost:4200) for live reload. To test
+server-side rendering (SSR), keep the API running and use the following
+commands in `frontend/` instead:
 
-## Pruebas
+```sh
+pnpm build
+pnpm serve:ssr:frontend
+```
 
-- **Frontend:** ejecuta `pnpm test --watch=false` desde `frontend`.
-- **Backend:** con PostgreSQL en marcha, ejecuta `./mvnw test` desde `backend`.
+Open [localhost:4000](http://localhost:4000) for the SSR build. Use
+`localhost` rather than an IP address when testing passkeys, because the
+default WebAuthn configuration is tied to that hostname.
 
-## Despliegue
+## Architecture
 
-[compose.production.yaml](compose.production.yaml) define un entorno con
-PostgreSQL en una red interna y credenciales separadas para administración,
-migraciones y API. La [guía de operación](docs/operations.md) documenta los
-secretos, el proxy HTTPS, las passkeys y la gestión de moderadores.
+| Component | Implementation |
+| --- | --- |
+| [Frontend](frontend/) | Angular 22, TypeScript, Tailwind CSS, and Spartan NG. Public reading pages use SSR. |
+| [Backend](backend/) | REST API built with Spring Boot 4, Java 25, and Spring Security. |
+| [Persistence](database/database-schema.md) | PostgreSQL 18, Flyway migrations, and repositories backed by JPA or JDBC. |
+
+## Project guides
+
+- [Contributing and running tests](CONTRIBUTING.md)
+- [OpenAPI and interactive API documentation](docs/api.md)
+- [CI and browser smoke test](docs/ci.md)
+- [Operations and production configuration](docs/operations.md)

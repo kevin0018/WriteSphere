@@ -1,0 +1,112 @@
+# WriteSphere API
+
+WriteSphere generates an OpenAPI document from its Spring MVC controllers, with
+additional documentation for the login, logout and passkey requests handled by
+Spring Security. The documentation and Swagger UI are off by default.
+
+## Start the local API reference
+
+From the repository root, start the development database:
+
+```sh
+docker compose up -d --wait db
+cd backend
+WRITESPHERE_API_DOCS_ENABLED=true ./mvnw spring-boot:run
+```
+
+On Windows PowerShell, use `$env:WRITESPHERE_API_DOCS_ENABLED = "true"` and
+`.\mvnw.cmd spring-boot:run` after changing into `backend`. See the main
+[README](../README.md) for the JDK, Docker and database requirements.
+
+- [Swagger UI](http://127.0.0.1:8080/swagger-ui.html)
+- [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs)
+- [OpenAPI YAML](http://127.0.0.1:8080/v3/api-docs.yaml)
+
+Use these URLs on the backend development port, not the Angular dev server or
+SSR proxy. Keep the opt-in disabled on public instances.
+
+## Try a request
+
+Start with `GET /api/public/works?genre=POEM&q=mar` in Swagger UI. This request is
+anonymous. Its result has an `items` array and a `next` cursor (or `null`). The
+following command is equivalent:
+
+```sh
+curl -fsS 'http://127.0.0.1:8080/api/public/works?genre=POEM&q=mar'
+```
+
+Example response for a database with matching data:
+
+```json
+{
+  "items": [
+    {
+      "id": "46fdfed1-0b2f-4d4a-9ffb-8275146595b6",
+      "authorId": "640facfe-3286-4d54-bd9d-3d9660db6b02",
+      "penName": "Seaside Reader",
+      "genre": "POEM",
+      "title": "Frente al mar",
+      "excerpt": "Frente al mar, otra orilla.",
+      "publishedAt": "2026-01-01T10:00:00Z"
+    }
+  ],
+  "next": null
+}
+```
+
+For the next page, send `next.publishedAt` as `before` and `next.id` as
+`beforeId`, together with the same filters. Both cursor parameters are required
+when paginating.
+
+## Sessions and authenticated requests
+
+The API uses a server-side session with an HttpOnly `JSESSIONID` cookie, not a
+bearer token. Registration does not sign you in. For every write, first call
+`GET /api/csrf` in the same session and send its token as `X-CSRF-TOKEN`.
+Read it again after signing in or out, because authentication changes the token.
+
+In Swagger UI:
+
+1. Execute **GET /api/csrf** and copy the returned `token`.
+2. Click **Authorize** and paste it into `csrfToken`. Do not fill the
+   `sessionCookie` field: the same-origin browser already manages that cookie.
+3. Create a test account with **POST /api/accounts** if you don't have one.
+4. Sign in with **POST /api/session/login** (email and password form fields).
+   Expect **204**. Fetch a fresh CSRF token as in steps 1–2 before another write.
+5. Execute **POST /api/editor/works** with `{"genre":"POEM"}`. Expect **201**
+   and a private draft. Keep its `id` and `version` if you want to edit it.
+
+You can also use a cookie jar outside the browser. The example uses curl, jq
+and a disposable account in your local database:
+
+```sh
+base=http://127.0.0.1:8080
+cookies=$(mktemp)
+csrf() { curl -fsS -b "$cookies" -c "$cookies" "$base/api/csrf" | jq -r .token; }
+
+token=$(csrf)
+curl -fsS -b "$cookies" -c "$cookies" -H "X-CSRF-TOKEN: $token" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"reader@example.org","penName":"Seaside Reader","password":"example-only-password"}' \
+  "$base/api/accounts"
+
+token=$(csrf)
+curl -fsS -b "$cookies" -c "$cookies" -H "X-CSRF-TOKEN: $token" \
+  --data-urlencode 'email=reader@example.org' \
+  --data-urlencode 'password=example-only-password' "$base/api/session/login"
+
+token=$(csrf)
+curl -fsS -b "$cookies" -c "$cookies" -H "X-CSRF-TOKEN: $token" \
+  -H 'Content-Type: application/json' -d '{"genre":"POEM"}' "$base/api/editor/works"
+rm -f -- "$cookies"
+```
+
+Passkey enrollment and sign-in use a fresh WebAuthn challenge and the browser's
+`navigator.credentials` API. A sample assertion cannot be replayed from
+Swagger UI; use WriteSphere's account UI to exercise the full ceremony.
+
+The API returns `401` when authentication is required. A missing or invalid
+CSRF token typically returns `403`; moderation also requires the moderator
+role. Domain errors can include a JSON code, such as
+`{"code":"work_conflict"}` for a stale draft version. Withdrawn or hidden works
+are not exposed through the public work endpoints.
