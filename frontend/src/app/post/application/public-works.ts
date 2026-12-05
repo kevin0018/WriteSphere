@@ -25,9 +25,9 @@ export function nextPage(cursor: Cursor): Record<string, string> {
   return { before: cursor.publishedAt, beforeId: cursor.id };
 }
 
-function pageParams(route: ActivatedRouteSnapshot): HttpParams {
+function pageParams(route: ActivatedRouteSnapshot, keys: string[]): HttpParams {
   let params = new HttpParams();
-  for (const key of ['genre', 'before', 'beforeId']) {
+  for (const key of keys) {
     const value = route.queryParamMap.get(key);
     if (value) params = params.set(key, value);
   }
@@ -36,13 +36,13 @@ function pageParams(route: ActivatedRouteSnapshot): HttpParams {
 
 function publicData<T>(
   path: (route: ActivatedRouteSnapshot) => string,
-  paginate = false,
+  keys: string[] = [],
 ): ResolveFn<PublicResult<T>> {
   return async (route) => {
     const api = inject(Api);
     const response = inject(RESPONSE_INIT, { optional: true });
     try {
-      const value = await api.get<T>(path(route), paginate ? pageParams(route) : undefined);
+      const value = await api.get<T>(path(route), keys.length ? pageParams(route, keys) : undefined);
       return { value, status: 200 };
     } catch (error) {
       const status = error instanceof HttpErrorResponse && [400, 404].includes(error.status)
@@ -57,6 +57,6 @@ function idOf(route: ActivatedRouteSnapshot): string {
   return encodeURIComponent(route.paramMap.get('id') ?? '');
 }
 
-export const resolveFeed = publicData<WorkPage>(() => '/public/works', true);
-export const resolveProfile = publicData<Profile>((route) => '/public/authors/' + idOf(route), true);
+export const resolveFeed = publicData<WorkPage>(() => '/public/works', ['genre', 'q', 'before', 'beforeId']);
+export const resolveProfile = publicData<Profile>((route) => '/public/authors/' + idOf(route), ['before', 'beforeId']);
 export const resolveWork = publicData<PublicWork>((route) => '/public/works/' + idOf(route));
