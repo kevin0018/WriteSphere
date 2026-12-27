@@ -1,0 +1,77 @@
+<ng-template #brand>
+  <a class="brand" routerLink="/" aria-label="WriteSphere">
+    <span>Write<span class="wordmark-accent">Sphere</span></span>
+  </a>
+</ng-template>
+<ng-template #theme>
+  <brn-switch hostStyles="" class="tone" aria-label="Modo oscuro" [title]="darkMode() ? 'Modo claro' : 'Modo oscuro'"
+    [checked]="darkMode()" (checkedChange)="setTheme($event)">
+    <app-icon [name]="darkMode() ? 'sun' : 'moon'" />
+    <span>{{ darkMode() ? 'Modo claro' : 'Modo oscuro' }}</span>
+  </brn-switch>
+</ng-template>
+
+<aside class="masthead" [class.reading]="reading()">
+  <ng-container [ngTemplateOutlet]="brand" />
+  <nav id="primary-nav" aria-label="Navegación principal">
+    <a routerLink="/" aria-label="Inicio" title="Inicio" [attr.aria-current]="onHome() && !searching() ? 'page' : null">
+      <app-icon name="home" /><span>Inicio</span>
+    </a>
+    <a routerLink="/" [queryParams]="{ buscar: 1 }" aria-label="Buscar" title="Buscar"
+      [attr.aria-current]="searching() ? 'page' : null">
+      <app-icon name="search" /><span>Buscar</span>
+    </a>
+    <a routerLink="/estanteria" aria-label="Guardados" title="Guardados"
+      routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+      <app-icon name="bookmark" /><span>Guardados</span>
+    </a>
+    <a routerLink="/estanteria/colecciones" aria-label="Colecciones" title="Colecciones"
+      routerLinkActive ariaCurrentWhenActive="page">
+      <app-icon name="collection" /><span>Colecciones</span>
+    </a>
+    @if (session.account().penName) {
+      <button type="button" aria-label="Mi perfil" title="Mi perfil" popovertarget="account-menu">
+        <app-icon name="profile" /><span>Mi perfil</span>
+      </button>
+      <a routerLink="/escribir" class="compose" aria-label="Escribir" title="Escribir">
+        <app-icon name="write" /><span>Escribir</span>
+      </a>
+    } @else {
+      <a routerLink="/entrar" title="Iniciar sesión" aria-label="Iniciar sesión"
+        routerLinkActive ariaCurrentWhenActive="page">
+        <app-icon name="profile" /><span>Entrar</span>
+      </a>
+      <a routerLink="/registro" class="compose" aria-label="Crear cuenta" title="Crear cuenta">
+        <app-icon name="plus" /><span>Crear cuenta</span>
+      </a>
+    }
+  </nav>
+  <ng-container [ngTemplateOutlet]="theme" />
+</aside>
+
+@if (session.account().penName; as penName) {
+  <div popover="auto" id="account-menu" #menu>
+    <strong>{{ penName }}</strong>
+    <button type="button" (click)="openProfile(); menu.hidePopover()" [disabled]="busy()">
+      <app-icon name="profile" />Mi perfil público
+    </button>
+    <a routerLink="/estanteria/avisos" (click)="menu.hidePopover()"><app-icon name="bell" />Avisos de publicación</a>
+    <a routerLink="/escribir" (click)="menu.hidePopover()"><app-icon name="write" />Mis obras</a>
+    <a routerLink="/cuenta/passkeys" (click)="menu.hidePopover()"><app-icon name="key" />Passkeys</a>
+    @if (session.account().moderator) {
+      <a routerLink="/moderacion" (click)="menu.hidePopover()"><app-icon name="shield" />Moderación</a>
+    }
+    <button type="button" [disabled]="busy()" (click)="logout(); menu.hidePopover()">
+      <app-icon name="logout" />Salir
+    </button>
+  </div>
+}
+
+<main id="contenido" [class.reading]="reading()">
+  <header>
+    <ng-container [ngTemplateOutlet]="brand" />
+    <ng-container [ngTemplateOutlet]="theme" />
+  </header>
+  @if (error()) { <p class="column error" role="alert">{{ error() }}</p> }
+  <router-outlet />
+</main>

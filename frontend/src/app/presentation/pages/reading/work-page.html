@@ -1,0 +1,66 @@
+@if (result().value; as work) {
+  @for (id of [work.id]; track id) {
+    <article class="work" [id]="'obra-' + id" tabindex="-1">
+      <app-reading-scene class="scene" [workId]="id" />
+      <nav class="eyebrow" aria-label="Lectura" #bar [class.pinned]="pinned()">
+        <a class="ic return" [routerLink]="back().url" [replaceUrl]="true" [attr.aria-label]="'Volver a ' + back().label"
+          [title]="'Volver a ' + back().label"><app-icon name="back" /></a>
+        <span class="type">{{ genres[work.genre] }}</span>
+        <span class="current-title">{{ work.title }}</span>
+        <a class="jump" [routerLink]="[]" fragment="comentarios" [replaceUrl]="true" [state]="state()"
+          scroll="manual" (click)="thread.focus($event)">Comentarios</a>
+      </nav>
+      <h1 #heading tabindex="-1">{{ work.title }}</h1>
+      <div class="byline">
+        <a [routerLink]="['/autores', work.authorId]" [attr.aria-label]="work.penName">
+          <app-author-avatar [authorId]="work.authorId" />
+          <span class="meta"><span class="who">{{ work.penName }}</span>
+            <app-publication-time [publishedAt]="work.publishedAt" />
+          </span>
+        </a>
+        @for (account of [reader()]; track account) {
+          @if (!account) {
+            <a class="follow" routerLink="/entrar" [attr.aria-label]="'Inicia sesión para seguir a ' + work.penName">
+              <app-icon name="plus" />Seguir
+            </a>
+          } @else if (account !== work.penName) {
+            <app-social-toggle variant="follow" [path]="'/following/' + work.authorId" action="Seguir" undo="Dejar de seguir" />
+          }
+        }
+      </div>
+      <div class="body" [class.poem]="work.genre === 'POEM'">{{ work.body }}</div>
+      @for (account of [reader()]; track account) {
+        <div class="controls" role="group" aria-label="Acciones de la obra">
+          @if (account) {
+            <app-social-toggle variant="like" [path]="'/likes/' + id" action="Me gusta" undo="Quitar Me gusta" />
+          } @else {
+            <a class="ic like" routerLink="/entrar" aria-label="Inicia sesión para indicar que te gusta"
+              title="Inicia sesión para indicar que te gusta"><app-icon name="heart" /><span class="long">Me gusta</span></a>
+          }
+          @let count = thread.comments()?.length;
+          <a class="ic" [routerLink]="[]" fragment="comentarios" [replaceUrl]="true" [state]="state()"
+            [attr.aria-description]="count ? count + (count === 1 ? ' comentario' : ' comentarios') : null"
+            aria-label="Comentar" title="Comentar" scroll="manual" (click)="thread.focus($event)">
+            <app-icon name="comment" />{{ count || '' }}
+          </a>
+          @if (account) {
+            <app-social-toggle variant="repost" [path]="'/reposts/' + id" action="Compartir en mi perfil" undo="Quitar de mi perfil" />
+            <app-bookmark-button [id]="id" />
+            <app-collection-picker [id]="id" />
+          } @else {
+            <a class="ic repost" routerLink="/entrar" aria-label="Inicia sesión para compartir en tu perfil"
+              title="Inicia sesión para compartir en tu perfil"><app-icon name="repost" /><span class="long">Compartir</span></a>
+            <a class="ic" routerLink="/entrar" aria-label="Inicia sesión para guardar en tu estantería"
+              title="Inicia sesión para guardar en tu estantería"><app-icon name="bookmark" /></a>
+            <a class="ic" routerLink="/entrar" aria-label="Inicia sesión para añadir a una colección"
+              title="Inicia sesión para añadir a una colección"><app-icon name="collection" /></a>
+          }
+        </div>
+      }
+      <app-comments #thread [id]="id" />
+      @for (account of [reader()]; track account) {
+        @if (account) { <app-report-form [id]="id" /> }
+      }
+    </article>
+  }
+} @else { <app-public-error [status]="result().status" /> }

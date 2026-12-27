@@ -5,6 +5,13 @@ import { Api, apiMessage } from '../../../shared/infrastructure/api';
 @Component({
   selector: 'app-report-form',
   imports: [FormsModule],
+  styles: `
+    :host { display: block; margin-top: 8px; }
+    summary { width: fit-content; color: var(--muted); font: 500 13px/32px var(--sans); }
+    summary:hover { color: var(--accent); }
+    form { margin-top: 8px; }
+    p { font-size: 14px; }
+  `,
   template: `
     <details #panel>
       <summary>Reportar {{ comment() ? 'comentario' : 'obra' }}</summary>

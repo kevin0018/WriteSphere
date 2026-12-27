@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ReadingCollection } from '../../../engagement/application/collections';
+import { CollectionState, ReadingCollection } from '../../../engagement/application/collections';
 import { PublicSummary } from '../../../post/application/public-works';
 import { Api, apiMessage } from '../../../shared/infrastructure/api';
 import { ShelfNav } from './shelf-nav';
@@ -12,7 +12,7 @@ import { ShelfNav } from './shelf-nav';
     <section class="column">
       <app-shelf-nav />
       <h1>Mis colecciones</h1>
-      <p>Empiezan como privadas. Solo se comparten las obras que añadas desde su página de lectura.</p>
+      <p>Empiezan como privadas. Al compartirlas, solo se muestran las obras que añadas a cada colección.</p>
       @if (entries(); as list) {
         <form class="form-stack" (ngSubmit)="create()">
           <label>Nueva colección <input name="name" maxlength="80" required [(ngModel)]="name" /></label>
@@ -63,6 +63,7 @@ import { ShelfNav } from './shelf-nav';
 })
 export class CollectionsPage {
   private readonly api = inject(Api);
+  private readonly selections = inject(CollectionState).selections();
   readonly entries = signal<ReadingCollection[] | null>(null);
   readonly selected = signal('');
   readonly works = signal<PublicSummary[]>([]);
@@ -73,7 +74,11 @@ export class CollectionsPage {
   shared = false;
 
   constructor() {
-    void this.run(async () => this.entries.set(await this.api.get<ReadingCollection[]>('/collections')));
+    void this.run(async () => {
+      const entries = await this.api.get<ReadingCollection[]>('/collections');
+      this.entries.set(entries);
+      this.selections?.reconcile(entries);
+    });
   }
 
   create() {
@@ -89,6 +94,7 @@ export class CollectionsPage {
     if (this.selected() === entry.id) return this.selected.set('');
     return this.run(async () => {
       this.works.set(await this.api.get<PublicSummary[]>('/collections/' + entry.id + '/works'));
+      this.selections?.replace(entry.id, this.works());
       this.selected.set(entry.id);
       this.title = entry.name;
       this.shared = entry.shared;
@@ -109,6 +115,7 @@ export class CollectionsPage {
     return this.run(async () => {
       await this.api.mutate('DELETE', '/collections/' + entry.id + '/works/' + work.id);
       this.works.update((items) => items.filter((item) => item !== work));
+      this.selections?.replace(entry.id, this.works());
     });
   }
 
@@ -116,6 +123,7 @@ export class CollectionsPage {
     return this.run(async () => {
       await this.api.mutate('DELETE', '/collections/' + entry.id);
       this.entries.update((list) => list!.filter((item) => item !== entry));
+      this.selections?.reconcile(this.entries()!);
       this.selected.set('');
     });
   }

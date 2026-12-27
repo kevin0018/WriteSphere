@@ -4,10 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import { BrnButton } from '@spartan-ng/brain/button';
 import { EditorWork, Genre, genreLabels, stateLabels, WorkSummary } from '../../../post/application/works';
 import { Api, apiMessage } from '../../../shared/infrastructure/api';
-import { MaritimeCover } from '../../components/layout/maritime-cover';
 
 @Component({
-  imports: [BrnButton, FormsModule, MaritimeCover, RouterLink],
+  imports: [BrnButton, FormsModule, RouterLink],
   template: `
     <section class="column studio">
       <header class="studio-heading">
@@ -31,7 +30,6 @@ import { MaritimeCover } from '../../components/layout/maritime-cover';
             @for (work of items; track work.id) {
               <li>
                 <a class="studio-entry" [routerLink]="['/escribir', work.id]">
-                  <app-maritime-cover [artworkKey]="work.id" />
                   <span class="studio-work">
                     <span class="genre">{{ genres[work.genre] }}</span>
                     <span class="studio-title">{{ work.title || 'Sin título' }}</span>

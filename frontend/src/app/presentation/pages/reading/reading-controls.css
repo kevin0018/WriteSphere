@@ -1,0 +1,39 @@
+.ic {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--muted);
+  font: 510 14px/1.45 var(--sans);
+  letter-spacing: -.2px;
+  text-decoration: none;
+}
+.ic app-icon { width: 21px; height: 21px; }
+.ic:hover, .ic[aria-pressed=true] { color: var(--accent); }
+.ic:hover { background: var(--active); }
+.ic.like:is(:hover, [aria-pressed=true]) { color: var(--like); }
+.ic.repost:is(:hover, [aria-pressed=true]) { color: var(--repost); }
+.ic app-icon.check {
+  position: absolute;
+  left: 25px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  color: white;
+  padding: 1px;
+  background: var(--strong);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.ic.repost app-icon.check { background: #087454; }
+@media (max-width: 1110px) {
+  .ic .long { display: none; }
+}

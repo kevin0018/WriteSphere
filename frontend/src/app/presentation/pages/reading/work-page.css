@@ -1,0 +1,150 @@
+:host {
+  display: block;
+  background: var(--page);
+  min-height: 100dvh;
+  border-left: 1px solid var(--line);
+  overflow-anchor: none;
+  container-type: inline-size;
+}
+.work {
+  position: relative;
+  isolation: isolate;
+  --avatar: 40px;
+  max-width: 807px;
+  margin: auto;
+  padding: 44px clamp(38px, 5.1vw, 80px) 50px;
+}
+.scene {
+  position: absolute;
+  top: 12px;
+  right: min(0px, calc((807px - 100cqi) / 2));
+  width: 50%;
+  z-index: -1;
+}
+.eyebrow {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 52px;
+  margin-bottom: -10px;
+  color: var(--accent);
+  font: 600 14px/1.45 var(--sans);
+}
+.return { margin: -6px 0 -6px -9px; padding: 0; }
+.current-title, .jump { display: none; }
+.current-title {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -.3px;
+  font-size: 15px;
+}
+.pinned::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc((100% - 100cqi) / 2);
+  z-index: -1;
+  background: var(--page);
+  box-shadow: 0 1px var(--line);
+  pointer-events: none;
+}
+.pinned .type { display: none; }
+.pinned .current-title, .pinned .jump { display: block; }
+.jump { margin-left: auto; color: var(--accent); }
+h1 {
+  width: 55%;
+  margin: 17px 0 20px;
+  font: 550 clamp(40px, 4.2vw, 62px)/1.01 var(--serif);
+  color: var(--ink);
+  letter-spacing: -.038em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+h1:focus { outline: none; }
+.byline, .byline a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  line-height: 1.3;
+}
+.byline { flex-wrap: wrap; }
+.byline a { color: inherit; text-decoration: none; }
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 1px;
+  color: var(--muted);
+  font: 400 12px/1.45 var(--sans);
+}
+.who { color: var(--ink); font-size: 14px; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.byline a:hover .who { color: var(--accent); }
+.byline app-social-toggle, .byline .follow { margin-left: 8px; }
+.byline .follow {
+  min-height: 34px;
+  padding: 0 14px;
+  gap: 4px;
+  color: var(--accent);
+  font: 660 13px/1.3 var(--sans);
+  letter-spacing: -.18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 22px;
+}
+.follow:hover { background: var(--active); }
+.follow app-icon { width: 15px; height: 15px; }
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  color: var(--ink);
+  margin: 36px 0 19px;
+  font: 400 clamp(22px, 1.8vw, 27px)/1.48 var(--serif);
+  letter-spacing: -.008em;
+}
+.body.poem { line-height: 1.39; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0;
+  margin: 0 -10px;
+  padding-bottom: 14px;
+}
+@media (min-width: 1650px) {
+  .work { margin-left: clamp(0px, 5vw, 110px); }
+  .scene { right: min(0px, calc(807px + clamp(0px, 5vw, 110px) - 100cqi)); }
+  .pinned::before { inset-inline: -12px; }
+}
+@media (max-width: 1110px) {
+  .work { padding-inline: 37px; padding-top: 27px; }
+  .scene { top: 14px; width: 47%; right: 0; }
+  h1 { font-size: clamp(39px, 4.5vw, 47px); }
+}
+@media (max-width: 880px) {
+  .work { max-width: 680px; padding-top: 14px; }
+}
+@media (max-width: 660px) {
+  :host { min-height: calc(100dvh - 55px); border-left: none; border-top: 1px solid var(--line); }
+  .work { padding-bottom: calc(45px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .work { padding-inline: 21px; padding-top: 8px; --avatar: 39px; }
+  .scene { top: 32px; width: 45%; }
+  h1 { width: 67%; font-size: clamp(36px, 8.8vw, 43px); margin: 20px 0 22px; }
+  .body { font-size: clamp(19px, 5.25vw, 23px); margin-top: 32px; line-height: 1.5; }
+  .body.poem { line-height: 1.46; }
+  .byline app-social-toggle, .byline .follow { margin-left: auto; }
+  .controls { padding-bottom: 10px; }
+}
+@media (max-width: 370px) {
+  .work { padding-inline: 15px; }
+  .follow app-icon { display: none; }
+  .byline .follow { padding: 0 10px; }
+}

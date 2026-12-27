@@ -1,58 +1,28 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 import { isActive, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { BrnButton } from '@spartan-ng/brain/button';
-import { BrnSwitch, BrnSwitchThumb } from '@spartan-ng/brain/switch';
-import { apiMessage } from './shared/infrastructure/api';
+import { BrnSwitch } from '@spartan-ng/brain/switch';
+import { Icon } from './presentation/components/ui/icon';
+import { Api, apiMessage } from './shared/infrastructure/api';
 import { SessionState } from './user/application/session';
 
 @Component({
   selector: 'app-root',
-  imports: [BrnButton, BrnSwitch, BrnSwitchThumb, RouterLink, RouterLinkActive, RouterOutlet],
-  template: `
-    <header class="masthead">
-      <div class="masthead-content">
-        <a class="wordmark" routerLink="/"><span>Write<span class="wordmark-accent">Sphere</span></span></a>
-        @if (session.account().penName || !onAccountScreen()) {
-          <nav aria-label="Navegación principal">
-            @if (session.account().penName) {
-              <a brnButton class="nav-button" routerLink="/"
-                [class.is-current]="onHome()" [attr.aria-current]="onHome() ? 'page' : null">Portada</a>
-              <a brnButton class="nav-button" routerLink="/estanteria" routerLinkActive="is-current"
-                ariaCurrentWhenActive="page">Estantería</a>
-              <a brnButton class="nav-button" routerLink="/escribir" routerLinkActive="is-current"
-                ariaCurrentWhenActive="page">Mis obras</a>
-              <a brnButton class="nav-button" routerLink="/cuenta/passkeys" routerLinkActive="is-current"
-                ariaCurrentWhenActive="page">Passkeys</a>
-              @if (session.account().moderator) {
-                <a brnButton class="nav-button" routerLink="/moderacion" routerLinkActive="is-current"
-                  ariaCurrentWhenActive="page">Moderación</a>
-              }
-              <button brnButton type="button" class="nav-button" [disabled]="busy()" (click)="logout()">Salir</button>
-            } @else {
-              <a brnButton class="nav-button" routerLink="/entrar">Iniciar sesión</a>
-              <a brnButton class="nav-button primary" routerLink="/registro">Crear cuenta</a>
-            }
-          </nav>
-        }
-        <brn-switch class="theme-switch" aria-label="Modo oscuro"
-          [checked]="darkMode()" (checkedChange)="setTheme($event)">
-          <span brnSwitchThumb class="theme-thumb" aria-hidden="true"></span>
-          <span class="theme-icon theme-sun" aria-hidden="true"></span>
-          <span class="theme-icon theme-moon" aria-hidden="true"></span>
-        </brn-switch>
-      </div>
-    </header>
-    @if (error()) { <p class="column error" role="alert">{{ error() }}</p> }
-    <main id="contenido"><router-outlet /></main>
-  `,
+  imports: [Icon, NgTemplateOutlet, BrnSwitch, RouterLink, RouterLinkActive, RouterOutlet],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class App {
   readonly session = inject(SessionState);
   private readonly router = inject(Router);
   readonly onHome = isActive('/', this.router, { paths: 'exact', queryParams: 'ignored' });
-  private readonly onLogin = isActive('/entrar', this.router, { paths: 'exact' });
-  private readonly onRegistration = isActive('/registro', this.router, { paths: 'exact' });
-  readonly onAccountScreen = computed(() => this.onLogin() || this.onRegistration());
+  private readonly api = inject(Api);
+  private readonly currentUrl = computed(() => this.router.lastSuccessfulNavigation()?.finalUrl);
+  readonly reading = computed(() => this.currentUrl()?.root.children['primary']?.segments[0]?.path === 'obras');
+  readonly searching = computed(() => {
+    const params = this.currentUrl()?.queryParams;
+    return this.onHome() && !!(params?.['buscar'] || params?.['q']);
+  });
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   readonly darkMode = signal(false);
@@ -72,6 +42,23 @@ export class App {
       preference?.addEventListener('change', syncTheme);
       this.destroyRef.onDestroy(() => preference?.removeEventListener('change', syncTheme));
     });
+  }
+
+  async openProfile(): Promise<void> {
+    // The session exposes only the pen name. Reposts carry the public author id.
+    const navigation = this.router.lastSuccessfulNavigation();
+    this.error.set('');
+    this.busy.set(true);
+    try {
+      const { accountId } = await this.api.get<{ accountId: string }>('/reposts');
+      if (navigation === this.router.lastSuccessfulNavigation() && !this.router.currentNavigation()) {
+        await this.router.navigate(['/autores', accountId]);
+      }
+    } catch (error) {
+      if (navigation === this.router.lastSuccessfulNavigation()) this.error.set(apiMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   setTheme(dark: boolean): void {

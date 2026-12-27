@@ -1,70 +1,70 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { BrnButton } from '@spartan-ng/brain/button';
+import { afterRenderEffect, Component, computed, ElementRef, inject, input, viewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { nextPage, PublicResult, WorkPage } from '../../../post/application/public-works';
 import { Genre } from '../../../post/application/works';
-import { MaritimeCover } from '../../components/layout/maritime-cover';
+import { Icon } from '../../components/ui/icon';
+import { FeedActions } from './feed-actions';
+import { FeedTools } from './feed-tools';
 import { PublicError } from './public-error';
 import { WorkCard } from './work-card';
 
 @Component({
-  imports: [BrnButton, MaritimeCover, RouterLink, WorkCard, PublicError],
+  imports: [FeedTools, Icon, RouterLink, WorkCard, PublicError],
+  providers: [FeedActions],
   template: `
     @if (feed().value; as page) {
-      <section class="column feed">
-        <header class="atlas-heading">
-          <h1>Portada</h1>
-          <nav class="genres" aria-label="Filtrar por género">
-            <a brnButton class="filter-button" routerLink="/" [queryParams]="{ q: searchTerm() }"
-              [attr.aria-current]="!genre() ? 'page' : null">Todas</a>
-            <a brnButton class="filter-button" routerLink="/" [queryParams]="{ genre: 'POEM', q: searchTerm() }"
-              [attr.aria-current]="genre() === 'POEM' ? 'page' : null">Poemas</a>
-            <a brnButton class="filter-button" routerLink="/" [queryParams]="{ genre: 'MICROFICTION', q: searchTerm() }"
-              [attr.aria-current]="genre() === 'MICROFICTION' ? 'page' : null">Microrrelatos</a>
-          </nav>
-        </header>
-        <form class="feed-search" role="search" action="/" method="get" (submit)="search($event, searchInput.value)">
-          <label>
-            Buscar obras
-            <input #searchInput type="search" name="q" [value]="searchTerm() ?? ''" maxlength="160"
-              placeholder="Título o seudónimo" />
-          </label>
+      <h1 class="sr-only">Portada</h1>
+      <app-feed-tools [genre]="genre()" [searchParams]="searchParams()" />
+      @if (searchTerm() || buscar()) {
+        <form role="search" action="/" method="get" (submit)="search($event, searchInput.value)">
+          <input #searchInput type="search" name="q" [value]="searchTerm() ?? ''" maxlength="160"
+            placeholder="Título o seudónimo" aria-label="Título o seudónimo" />
           @if (genre(); as selectedGenre) {
             <input type="hidden" name="genre" [value]="selectedGenre" />
           }
-          <button brnButton class="primary" type="submit">Buscar</button>
-          @if (searchTerm()) {
-            <a brnButton class="secondary" routerLink="/" [queryParams]="{ genre: genre() }">Limpiar búsqueda</a>
-          }
+          <button type="submit" aria-label="Buscar obras"><app-icon name="search" /></button>
+          <a routerLink="/" [queryParams]="{ genre: genre() }" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">
+            <app-icon name="close" />
+          </a>
         </form>
-        @for (work of page.items; track work.id; let first = $first) {
-          <app-work-card [work]="work" [layout]="first && !before() ? 'featured' : 'index'" />
-        } @empty {
-          <div class="atlas-empty">
-            <app-maritime-cover [eager]="true" />
-            <div>
-              @if (searchTerm(); as term) {
-                <h2>No se encontraron obras</h2>
-                <p>No hay resultados para «{{ term }}». Prueba otro título o seudónimo.</p>
-              } @else {
-                <h2>Poemas y microrrelatos</h2>
-                <p>Todavía no hay obras publicadas en esta selección.</p>
-              }
-            </div>
-          </div>
+      }
+      @for (work of page.items; track work.id) {
+        <app-work-card [work]="work" />
+      } @empty {
+        <div class="feed-empty">
+          @if (searchTerm(); as term) {
+            <h2>No se encontraron obras</h2>
+            <p>No hay resultados para «{{ term }}». Prueba otro título o seudónimo.</p>
+          } @else {
+            <h2>Poemas y microrrelatos</h2>
+            <p>Todavía no hay obras publicadas en esta selección.</p>
+          }
+        </div>
+      }
+      <nav class="pagination" aria-label="Páginas de obras">
+        @if (before()) {
+          <a routerLink="/" [queryParams]="{ ...searchParams(), genre: genre() }">Últimas publicaciones</a>
         }
-        <nav class="pagination" aria-label="Páginas de obras">
-          @if (before()) {
-            <a brnButton class="secondary" routerLink="/" [queryParams]="{ genre: genre(), q: searchTerm() }">Últimas publicaciones</a>
-          }
-          @if (page.next; as next) {
-            <a brnButton class="secondary" routerLink="/" [queryParams]="{ ...pageParams(next), genre: genre(), q: searchTerm() }">
-              Obras anteriores →
-            </a>
-          }
-        </nav>
-      </section>
+        @if (page.next; as next) {
+          <a routerLink="/" [queryParams]="{ ...pageParams(next), ...searchParams(), genre: genre() }">
+            Obras anteriores →
+          </a>
+        }
+      </nav>
     } @else { <app-public-error [status]="feed().status" /> }
+  `,
+  styles: `
+    :host { display:block; width:100%; max-width:698px; }
+    form { display:flex; align-items:center; padding:18px var(--pad); border-bottom:1px solid var(--line); }
+    input { flex:1; min-width:0; border-radius:10px; height:44px; }
+    form a, button, .pagination a {
+      display:inline-flex; align-items:center; justify-content:center;
+      min-height:44px; min-width:44px; color:var(--accent);
+    }
+    app-icon { font-size:20px; }
+    .pagination { padding-inline:var(--pad); }
+    .feed-empty { padding:40px var(--pad); overflow-wrap:anywhere; }
+    .feed-empty p { margin-top:.7rem; color:var(--muted); }
   `,
 })
 export class FeedPage {
@@ -72,12 +72,24 @@ export class FeedPage {
   readonly genre = input<Genre>();
   readonly before = input<string>();
   readonly q = input<string | string[]>();
+  readonly buscar = input<string>();
   readonly searchTerm = computed(() => {
     const query = this.q();
     return (Array.isArray(query) ? query[0] : query)?.trim() || null;
   });
+  readonly searchParams = computed(() => ({
+    q: this.searchTerm(), buscar: this.buscar() && !this.searchTerm() ? '1' : null,
+  }));
   private readonly router = inject(Router);
   readonly pageParams = nextPage;
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
+  constructor() {
+    const route = inject(ActivatedRoute);
+    afterRenderEffect(() => {
+      if (this.buscar() && !route.snapshot.fragment) this.field()?.nativeElement.focus();
+    });
+  }
 
   search(event: Event, query: string): void {
     event.preventDefault();

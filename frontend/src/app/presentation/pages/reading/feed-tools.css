@@ -1,0 +1,70 @@
+:host {
+  display:block;
+  position:sticky;
+  top:0;
+  z-index:4;
+  background:var(--paper);
+  box-shadow:0 1px var(--line);
+}
+header, nav, summary { display:flex; align-items:center; }
+header { gap:16px; padding:0 var(--pad); min-height:var(--bar); }
+nav { gap:32px; flex-wrap:nowrap; min-height:inherit; }
+a { color:inherit; text-decoration:none; }
+nav a {
+  display:flex;
+  align-items:center;
+  min-height:inherit;
+  position:relative;
+  color:var(--muted);
+  font:540 20px/1.2 var(--sans);
+  letter-spacing:-.8px;
+}
+nav a[aria-current] { color:var(--ink); font-weight:725; }
+nav a[aria-current]::after {
+  content:'';
+  position:absolute;
+  inset:auto 0 -1px;
+  height:3px;
+  background:var(--accent);
+  border-radius:3px;
+}
+details {
+  position:relative;
+  margin-left:auto;
+  color:var(--muted);
+  font:550 14px/1.45 var(--sans);
+}
+summary { gap:6px; min-height:44px; list-style:none; cursor:pointer; }
+summary::-webkit-details-marker { display:none; }
+summary app-icon { width:16px; height:16px; transform:rotate(90deg); }
+details[open] app-icon { transform:rotate(-90deg); }
+details div {
+  position:absolute;
+  right:0;
+  top:100%;
+  width:max-content;
+  max-width:80vw;
+  padding:4px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:0 8px 26px #11112a14;
+}
+details a { padding:0 16px; display:flex; align-items:center; min-height:44px; border-radius:7px; color:var(--ink); }
+details a[aria-current] { color:var(--accent); background:var(--accent-bg); }
+a:hover, summary:hover { color:var(--accent); }
+p { padding:0 var(--pad) 10px; font-size:14px; color:var(--error); }
+button { margin-left:.5em; text-decoration:underline; }
+@media (max-width:660px) {
+  header { gap:12px; }
+  nav { gap:23px; }
+  nav a { font-size:17px; letter-spacing:-.56px; }
+  details { font-size:13px; }
+  summary { gap:4px; }
+}
+@media (max-width:369px) {
+  nav { gap:15px; }
+  nav a { font-size:16px; }
+  details { font-size:12px; }
+  header { gap:4px; }
+}
