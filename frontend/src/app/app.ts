@@ -86,7 +86,7 @@ export class App {
   }
 
   async logout(): Promise<void> {
-    if (!(await this.router.navigateByUrl('/'))) return;
+    if (!this.onHome() && !(await this.router.navigateByUrl('/'))) return;
     this.error.set('');
     this.busy.set(true);
     try {
