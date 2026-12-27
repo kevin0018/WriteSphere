@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { resolveFeed, resolveProfile, resolveWork } from './post/application/public-works';
+import { resolveCollection, resolveFeed, resolveProfile, resolveWork } from './post/application/public-works';
 import { PublicError } from './presentation/pages/reading/public-error';
 import { guardUnsavedWork } from './presentation/guards/unsaved-work';
 import { requireModerator, requireSession } from './user/application/session';
@@ -13,6 +13,10 @@ export const routes: Routes = [
   { path: 'autores/:id', title: 'Perfil de autor · WriteSphere', resolve: { profile: resolveProfile },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     loadComponent: () => import('./presentation/pages/reading/profile-page').then((m) => m.ProfilePage) },
+  { path: 'colecciones/:id', title: 'Colección · WriteSphere', resolve: { collection: resolveCollection },
+    loadComponent: () => import('./presentation/pages/bookshelf/collection-page').then((m) => m.CollectionPage) },
+  { path: 'estanteria/colecciones', title: 'Mis colecciones · WriteSphere', canActivate: [requireSession],
+    loadComponent: () => import('./presentation/pages/bookshelf/collections-page').then((m) => m.CollectionsPage) },
   { path: 'estanteria', title: 'Mi estantería · WriteSphere', canActivate: [requireSession],
     loadComponent: () => import('./presentation/pages/bookshelf/bookshelf-page').then((m) => m.BookshelfPage) },
   { path: 'moderacion', title: 'Moderación · WriteSphere', canActivate: [requireModerator],

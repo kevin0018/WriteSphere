@@ -110,3 +110,20 @@ CSRF token typically returns `403`; moderation also requires the moderator
 role. Domain errors can include a JSON code, such as
 `{"code":"work_conflict"}` for a stale draft version. Withdrawn or hidden works
 are not exposed through the public work endpoints.
+
+## Reading collections
+
+All private operations use the current session. Writes require CSRF and return
+204 unless specified. IDs are UUIDs. Missing resources and other owners'
+collections return 404.
+
+- `GET /api/collections` lists the owner's entries (`id`, `name`, `shared`).
+  `POST` with `{"name":"Mar"}` creates a private entry (201, 1–80 characters).
+- `PUT /api/collections/{id}` takes `{"name":"Mar","shared":true}`.
+  Setting `shared` to false revokes access. `DELETE` removes the collection.
+- `GET /api/collections/{id}/works` returns the owner's visible work summaries.
+  `PUT` or `DELETE` on `/api/collections/{id}/works/{work}` adds a published
+  work or removes a selection idempotently. Bookmarks are separate.
+- `GET /api/public/collections/{id}` powers the stable `/colecciones/{id}` URL.
+  Only shared collections return 200 with `id`, `name`, `ownerId`, `penName`
+  and published `works` in reverse addition order. Rename preserves the URL.

@@ -1,3 +1,4 @@
+import { ShelfNav } from './shelf-nav';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BrnButton } from '@spartan-ng/brain/button';
@@ -6,9 +7,10 @@ import { Api, apiMessage } from '../../../shared/infrastructure/api';
 import { WorkCard } from '../reading/work-card';
 
 @Component({
-  imports: [BrnButton, WorkCard, RouterLink],
+  imports: [ShelfNav, BrnButton, WorkCard, RouterLink],
   template: `
     <section class="column bookshelf">
+      <app-shelf-nav />
       <header class="atlas-heading">
         <h1>Mi estantería</h1>
         @if (works(); as items) {

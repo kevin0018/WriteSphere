@@ -1,3 +1,4 @@
+import { CollectionPicker } from './collection-picker';
 import { Component, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { ReportForm } from './report-form';
 import { SessionState } from '../../../user/application/session';
 
 @Component({
-  imports: [RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
+  imports: [CollectionPicker, RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
   template: `
     @if (result().value; as work) {
       <div class="column reading-page">
@@ -25,6 +26,7 @@ import { SessionState } from '../../../user/application/session';
           @if (session.account().penName) {
             <div class="reading-actions">
               <app-bookmark-button [id]="work.id" />
+              @for (id of [work.id]; track id) { <app-collection-picker [id]="id" /> }
               @for (id of [work.id]; track id) { <app-report-form [id]="id" /> }
             </div>
           }
