@@ -5,6 +5,12 @@ flash fiction in Spanish. It includes an autosaving editor with version
 checks, a private bookshelf, password and passkey sign-in, and report
 moderation.
 
+Follow authors from their profiles. Open **Estantería** for new publication
+notices, recent works from followed authors, private likes and bookmarks,
+shared works and collections. Collections start private and have a stable
+link when shared. From a published work, you can comment, report a comment,
+or share the original work on your public profile.
+
 ## Quick start with Docker
 
 Install Git and Docker with the Compose v2 plugin, then run:
