@@ -1,6 +1,9 @@
 package com.writesphere.writesphere;
 
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +11,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NotificationTests extends ApiJourney {
     private static final String INBOX = "/api/notifications";
+
+    @Test
+    void racingPublishRequestsCommitOnePublicationAndOneDelivery() throws Exception {
+        var author = member("author");
+        var follower = member("reader");
+        var unrelated = member("other");
+        follower.change("PUT", "/api/following/" + accountId("author"), null, 204);
+        unrelated.change("PUT", "/api/following/" + accountId("reader"), null, 204);
+        var work = author.change("POST", "/api/editor/works", Map.of("genre", "POEM"), 201);
+        String editor = "/api/editor/works/" + work.get("id").asText();
+        var draft = author.change("PUT", editor, revision(0, "Olas", "Texto"), 200);
+        var csrf = author.get("/api/csrf", 200);
+        var request = author.request(editor + "/publish")
+                .header(csrf.get("header").asText(), csrf.get("token").asText())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("version", version(draft)))))
+                .build();
+        var statuses = new ConcurrentLinkedQueue<Integer>();
+        concurrently(() -> statuses.add(author.http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()));
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        assertThat(ids(follower.get(INBOX, 200))).hasSize(1);
+        assertThat(ids(unrelated.get(INBOX, 200))).isEmpty();
+    }
 
     @Test
     void firstPublicationOnlyNotifiesCurrentFollowersAndProtectsEachReceipt() throws Exception {

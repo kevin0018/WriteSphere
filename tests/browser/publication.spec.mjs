@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-
-const origin = 'http://127.0.0.1:4000';
+import { origin } from './local-app.mjs';
 
 test('a work is readable without JavaScript until the author withdraws it', async ({ browser, page }) => {
   const marker = randomUUID().slice(0, 12);
