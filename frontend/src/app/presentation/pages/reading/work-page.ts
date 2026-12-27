@@ -31,6 +31,7 @@ import { SessionState } from '../../../user/application/session';
                 <div class="toolbar">
                   <app-bookmark-button [id]="id" />
                   <app-social-toggle [path]="'/likes/' + id" action="Me gusta" undo="Quitar Me gusta" />
+                  <app-social-toggle [path]="'/reposts/' + id" action="Compartir en mi perfil" undo="Quitar de mi perfil" />
                 </div>
                 <app-collection-picker [id]="id" />
                 <app-report-form [id]="id" />

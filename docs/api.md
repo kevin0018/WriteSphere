@@ -173,3 +173,15 @@ summaries, newest like first. `GET /api/likes/{workId}` returns
 `{"active":true}` or false. `PUT` adds a like and `DELETE` removes it
 (idempotent, 204, no body). GET status and PUT return 404 for unavailable
 works. DELETE always returns 204. Likes are private and independent of saves.
+
+## Reposts
+
+`GET /api/reposts/{workId}` returns the current reader's `active` flag.
+`PUT` shares the original work on the reader's public profile. `DELETE`
+revokes that share. Both are idempotent (204). Status and PUT require a
+published work (404 otherwise). DELETE also works after withdrawal.
+
+`GET /api/reposts` returns the current reader's `accountId` and `works`.
+`GET /api/public/authors/{id}/reposts` returns only the published summaries,
+newest share first. Original authorship and links are retained. A repost
+does not publish a copy, send a notification, like or bookmark the work.

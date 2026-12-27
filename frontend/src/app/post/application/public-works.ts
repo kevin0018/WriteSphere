@@ -70,3 +70,5 @@ export interface SharedCollection {
 }
 
 export const resolveCollection = publicData<SharedCollection>((route) => '/public/collections/' + idOf(route));
+
+export const resolveReposts = publicData<PublicSummary[]>((route) => '/public/authors/' + idOf(route) + '/reposts');

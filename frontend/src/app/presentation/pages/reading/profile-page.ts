@@ -1,6 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { nextPage, Profile, PublicResult } from '../../../post/application/public-works';
+import { nextPage, Profile, PublicResult, PublicSummary } from '../../../post/application/public-works';
 import { MaritimeCover } from '../../components/layout/maritime-cover';
 import { PublicError } from './public-error';
 import { SessionState } from '../../../user/application/session';
@@ -9,6 +9,10 @@ import { WorkCard } from './work-card';
 
 @Component({
   imports: [SocialToggle, MaritimeCover, RouterLink, WorkCard, PublicError],
+  styles: `
+    .shared-heading { margin-block: 2rem 1rem; }
+    .toolbar { margin-block-start: .75rem; }
+  `,
   template: `
     @if (profile().value; as author) {
       <section class="column author-profile">
@@ -35,6 +39,14 @@ import { WorkCard } from './work-card';
             <a [routerLink]="['/autores', author.id]" [queryParams]="pageParams(next)">Obras anteriores →</a>
           }
         </nav>
+        @if (!before() && reposts()?.value?.length) {
+          <h2 class="shared-heading">Obras compartidas</h2>
+          @for (work of reposts()?.value; track work.id) {
+            <app-work-card [work]="work" />
+          }
+        } @else if (reposts()?.status === 503) {
+          <p class="error" role="alert">No se pudieron cargar las obras compartidas.</p>
+        }
       </section>
     } @else { <app-public-error [status]="profile().status" /> }
   `,
@@ -42,6 +54,7 @@ import { WorkCard } from './work-card';
 export class ProfilePage {
   readonly session = inject(SessionState);
   readonly profile = input.required<PublicResult<Profile>>();
+  readonly reposts = input<PublicResult<PublicSummary[]>>();
   readonly before = input<string>();
   readonly pageParams = nextPage;
 }
