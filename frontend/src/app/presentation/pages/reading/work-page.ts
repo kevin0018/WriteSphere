@@ -9,10 +9,11 @@ import { CollectionPicker } from './collection-picker';
 import { Comments } from './comments';
 import { PublicError } from './public-error';
 import { ReportForm } from './report-form';
+import { SocialToggle } from './social-toggle';
 import { SessionState } from '../../../user/application/session';
 
 @Component({
-  imports: [Comments, CollectionPicker, RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
+  imports: [SocialToggle, Comments, CollectionPicker, RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
   template: `
     @if (result().value; as work) {
       <div class="column reading-page">
@@ -26,9 +27,14 @@ import { SessionState } from '../../../user/application/session';
           <app-work-text [body]="work.body" />
           @if (session.account().penName) {
             <div class="reading-actions">
-              <app-bookmark-button [id]="work.id" />
-              @for (id of [work.id]; track id) { <app-collection-picker [id]="id" /> }
-              @for (id of [work.id]; track id) { <app-report-form [id]="id" /> }
+              @for (id of [work.id]; track id) {
+                <div class="toolbar">
+                  <app-bookmark-button [id]="id" />
+                  <app-social-toggle [path]="'/likes/' + id" action="Me gusta" undo="Quitar Me gusta" />
+                </div>
+                <app-collection-picker [id]="id" />
+                <app-report-form [id]="id" />
+              }
             </div>
           }
         </article>

@@ -165,3 +165,11 @@ email or push deliveries.
   The moderator queue includes `commentId` and `commentBody` for comments.
   The existing resolve endpoint accepts DISMISS or HIDE. Hiding a comment
   leaves the parent work intact. Resolved reports retain the audit history.
+
+## Likes
+
+`GET /api/likes` lists the signed-in reader's liked, currently published work
+summaries, newest like first. `GET /api/likes/{workId}` returns
+`{"active":true}` or false. `PUT` adds a like and `DELETE` removes it
+(idempotent, 204, no body). GET status and PUT return 404 for unavailable
+works. DELETE always returns 204. Likes are private and independent of saves.

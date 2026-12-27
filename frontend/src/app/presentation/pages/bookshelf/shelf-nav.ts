@@ -12,6 +12,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         ariaCurrentWhenActive="page">Colecciones</a>
       <a routerLink="/estanteria/siguiendo" routerLinkActive="is-current" ariaCurrentWhenActive="page">Siguiendo</a>
       <a routerLink="/estanteria/avisos" routerLinkActive="is-current" ariaCurrentWhenActive="page">Avisos</a>
+      <a routerLink="/estanteria/me-gusta" routerLinkActive="is-current" ariaCurrentWhenActive="page">Me gusta</a>
     </nav>
   `,
   styles: `
