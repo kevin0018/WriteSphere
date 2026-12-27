@@ -1,18 +1,30 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { nextPage, Profile, PublicResult } from '../../../post/application/public-works';
 import { MaritimeCover } from '../../components/layout/maritime-cover';
 import { PublicError } from './public-error';
+import { SessionState } from '../../../user/application/session';
+import { SocialToggle } from './social-toggle';
 import { WorkCard } from './work-card';
 
 @Component({
-  imports: [MaritimeCover, RouterLink, WorkCard, PublicError],
+  imports: [SocialToggle, MaritimeCover, RouterLink, WorkCard, PublicError],
   template: `
     @if (profile().value; as author) {
       <section class="column author-profile">
         <header class="author-heading">
           <app-maritime-cover [artworkKey]="author.id" [eager]="true" />
-          <h1>{{ author.penName }}</h1>
+          <div>
+            <h1>{{ author.penName }}</h1>
+            @if (session.account().penName && session.account().penName !== author.penName) {
+              @for (id of [author.id]; track id) {
+                <div class="toolbar">
+                  <app-social-toggle [path]="'/following/' + id" action="Seguir" undo="Dejar de seguir" />
+                  <a routerLink="/estanteria/siguiendo">Ver a quién sigo</a>
+                </div>
+              }
+            }
+          </div>
         </header>
         @for (work of author.works.items; track work.id) {
           <app-work-card [work]="work" />
@@ -28,6 +40,7 @@ import { WorkCard } from './work-card';
   `,
 })
 export class ProfilePage {
+  readonly session = inject(SessionState);
   readonly profile = input.required<PublicResult<Profile>>();
   readonly before = input<string>();
   readonly pageParams = nextPage;

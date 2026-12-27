@@ -127,3 +127,13 @@ collections return 404.
 - `GET /api/public/collections/{id}` powers the stable `/colecciones/{id}` URL.
   Only shared collections return 200 with `id`, `name`, `ownerId`, `penName`
   and published `works` in reverse addition order. Rename preserves the URL.
+
+## Following authors
+
+- `GET /api/following` lists the signed-in reader's authors (`id`, `penName`).
+  `GET /api/following/latest` shows their 12 most recent published works,
+  ordered by publication time and UUID descending. Unfollowing removes the
+  author's works from this view. Neither list nor counts are public.
+- `GET /api/following/{authorId}` returns `{"active":true}` or false.
+  Idempotent `PUT` and `DELETE` return 204. Following yourself returns 400
+  (`self_follow`), following an unknown account returns 404.
