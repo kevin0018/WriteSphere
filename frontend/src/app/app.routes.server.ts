@@ -10,6 +10,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'colecciones/:id', renderMode: RenderMode.Server },
   { path: 'estanteria/colecciones', renderMode: RenderMode.Client },
   { path: 'estanteria/siguiendo', renderMode: RenderMode.Client },
+  { path: 'estanteria/avisos', renderMode: RenderMode.Client },
   { path: 'estanteria', renderMode: RenderMode.Client },
   { path: '', renderMode: RenderMode.Server },
   { path: 'obras/:id', renderMode: RenderMode.Server },

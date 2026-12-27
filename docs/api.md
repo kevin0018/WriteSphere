@@ -137,3 +137,17 @@ collections return 404.
 - `GET /api/following/{authorId}` returns `{"active":true}` or false.
   Idempotent `PUT` and `DELETE` return 204. Following yourself returns 400
   (`self_follow`), following an unknown account returns 404.
+
+## Publication notifications
+
+`GET /api/notifications` returns the current recipient's notices newest first
+(`id`, `workId`, `title`, `authorId`, `penName`, `publishedAt`, `read`).
+`PUT /api/notifications/{id}/read` idempotently marks one as read (204).
+Other recipients' notices and unavailable works return 404 on writes and
+are omitted from the list.
+
+First publication inserts one row per current follower in the publishing
+transaction. Edits, repeated publication and republishing after withdrawal
+never deliver again. Unfollowing stops future deliveries. Old notices retain
+their read state and only surface while the work is published. There are no
+email or push deliveries.

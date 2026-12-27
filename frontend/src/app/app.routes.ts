@@ -19,6 +19,8 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/pages/bookshelf/collections-page').then((m) => m.CollectionsPage) },
   { path: 'estanteria/siguiendo', title: 'Siguiendo · WriteSphere', canActivate: [requireSession],
     loadComponent: () => import('./presentation/pages/bookshelf/following-page').then((m) => m.FollowingPage) },
+  { path: 'estanteria/avisos', title: 'Avisos · WriteSphere', canActivate: [requireSession],
+    loadComponent: () => import('./presentation/pages/bookshelf/notifications-page').then((m) => m.NotificationsPage) },
   { path: 'estanteria', title: 'Mi estantería · WriteSphere', canActivate: [requireSession],
     loadComponent: () => import('./presentation/pages/bookshelf/bookshelf-page').then((m) => m.BookshelfPage) },
   { path: 'moderacion', title: 'Moderación · WriteSphere', canActivate: [requireModerator],
