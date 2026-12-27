@@ -3,13 +3,14 @@ package com.writesphere.writesphere.engagement.infrastructure;
 import java.util.List;
 import java.util.UUID;
 
+import com.writesphere.writesphere.engagement.application.WorkReactions;
 import com.writesphere.writesphere.post.application.PublishedWorks;
 import com.writesphere.writesphere.user.infrastructure.SessionAccount;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import static com.writesphere.writesphere.engagement.infrastructure.WorkReactions.Kind.LIKE;
+import static com.writesphere.writesphere.engagement.application.WorkReactions.Kind.LIKE;
 
 @RestController
 @RequestMapping("/api/likes")

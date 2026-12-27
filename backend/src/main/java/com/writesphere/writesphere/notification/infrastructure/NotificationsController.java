@@ -3,6 +3,7 @@ package com.writesphere.writesphere.notification.infrastructure;
 import java.util.List;
 import java.util.UUID;
 
+import com.writesphere.writesphere.notification.application.PublicationNotifications;
 import com.writesphere.writesphere.user.infrastructure.SessionAccount;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
