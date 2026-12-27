@@ -64,7 +64,7 @@ public class PostgresCollections implements ReadingCollections.Store {
 
     public boolean addPublished(UUID id, UUID work) {
         return jdbc.sql("""
-                WITH visible AS (SELECT id FROM published_works WHERE id = ? FOR SHARE),
+                WITH visible AS (SELECT id FROM works WHERE id = ? AND state = 'PUBLISHED' FOR SHARE),
                 added AS (
                     INSERT INTO collection_items (collection_id, work_id)
                     SELECT ?, id FROM visible ON CONFLICT DO NOTHING

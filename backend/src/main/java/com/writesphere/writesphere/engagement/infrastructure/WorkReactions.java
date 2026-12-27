@@ -39,7 +39,7 @@ public class WorkReactions {
 
     public void add(Kind kind, UUID account, UUID work) {
         boolean visible = jdbc.sql("""
-                WITH visible AS (SELECT id FROM published_works WHERE id = ? FOR SHARE),
+                WITH visible AS (SELECT id FROM works WHERE id = ? AND state = 'PUBLISHED' FOR SHARE),
                 added AS (
                     INSERT INTO work_reactions (account_id, kind, work_id)
                     SELECT ?, ?, id FROM visible ON CONFLICT DO NOTHING

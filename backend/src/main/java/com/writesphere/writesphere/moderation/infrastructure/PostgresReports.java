@@ -27,7 +27,7 @@ public class PostgresReports implements ModerationCommands.Reports, ModerationQu
     public boolean insertForVisibleTarget(Report report) {
         return jdbc.sql("""
                 WITH visible AS (
-                    SELECT id FROM published_works WHERE id = :work AND (
+                    SELECT id FROM works WHERE id = :work AND state = 'PUBLISHED' AND (
                         CAST(:comment AS uuid) IS NULL OR EXISTS (
                             SELECT 1 FROM work_comments WHERE work_id = :work AND id = :comment
                             AND removed_at IS NULL AND hidden_at IS NULL FOR SHARE
