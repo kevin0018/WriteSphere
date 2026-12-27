@@ -10,6 +10,7 @@ import com.writesphere.writesphere.user.infrastructure.SessionAccount;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,14 +27,21 @@ public class ModerationController {
         this.queries = queries;
     }
 
-    record Reason(@NotBlank @Size(max = 1000) String reason) {}
+    record Reason(@NotBlank @Size(max = 1000) @Pattern(regexp = "[^\\x00]*") String reason) {}
     record Resolution(@NotNull Report.Decision decision) {}
 
     @PostMapping("/works/{id}/reports")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void file(@AuthenticationPrincipal SessionAccount reader, @PathVariable UUID id,
               @Valid @RequestBody Reason request) {
-        commands.handle(new ModerationCommands.FileReport(id, reader.id(), request.reason()));
+        commands.handle(new ModerationCommands.FileReport(id, null, reader.id(), request.reason()));
+    }
+
+    @PostMapping("/works/{id}/comments/{comment}/reports")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void fileCommentReport(@AuthenticationPrincipal SessionAccount reader, @PathVariable UUID id,
+                           @PathVariable UUID comment, @Valid @RequestBody Reason request) {
+        commands.handle(new ModerationCommands.FileReport(id, comment, reader.id(), request.reason()));
     }
 
     @GetMapping("/moderation/reports")

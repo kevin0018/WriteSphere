@@ -1,13 +1,19 @@
 import { afterNextRender, Component, effect, inject, input, signal } from '@angular/core';
 import { Api, apiMessage } from '../../../shared/infrastructure/api';
 import { SessionState } from '../../../user/application/session';
+import { Icon } from '../../components/ui/icon';
 
 @Component({
   selector: 'app-bookmark-button',
+  imports: [Icon],
+  styleUrl: './reading-controls.css',
+  styles: ':host { display: inline-flex; flex-direction: column; } .error { max-width: 16rem; font-size: .84rem; }',
   template: `
     @if (session.account().penName) {
-      <button class="secondary" type="button" [disabled]="busy() || saved() === null" (click)="toggle()">
-        {{ saved() ? 'Quitar de mi estantería' : 'Guardar en mi estantería' }}
+      @let label = saved() ? 'Quitar de mi estantería' : 'Guardar en mi estantería';
+      <button class="ic" type="button" [disabled]="busy() || saved() === null" (click)="toggle()"
+        [attr.aria-label]="label" [title]="label" [attr.aria-pressed]="saved()">
+        <app-icon name="bookmark" [class.filled]="saved()" />
       </button>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     }

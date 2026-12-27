@@ -12,8 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class WorkCommands {
     private final WorkStore works;
+    private final Publications publications;
 
-    public WorkCommands(WorkStore works) {
+    public interface Publications {
+        void firstPublished(UUID authorId, UUID workId);
+    }
+
+    public WorkCommands(WorkStore works, Publications publications) {
+        this.publications = publications;
         this.works = works;
     }
 
@@ -34,7 +40,9 @@ public class WorkCommands {
 
     public Work handle(PublishWork command) {
         Work work = editable(command.authorId(), command.workId(), command.version());
-        return works.update(work.publish(Instant.now()));
+        Work published = works.update(work.publish(Instant.now()));
+        if (work.publishedAt() == null) publications.firstPublished(work.authorId(), work.id());
+        return published;
     }
 
     public Work handle(WithdrawWork command) {

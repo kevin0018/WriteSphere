@@ -5,6 +5,17 @@ flash fiction in Spanish. It includes an autosaving editor with version
 checks, a private bookshelf, password and passkey sign-in, and report
 moderation.
 
+Browse **Descubrir** or select **Siguiendo** for the 12 latest publications
+by authors you follow. Open a work to read and comment, then return to the
+same item in the filtered list. From the feed or the full text, you can
+follow the author, like the work, save it privately or repost it with the
+original byline.
+
+Open **Guardados** for your bookshelf and **Mi perfil → Avisos de publicación**
+for new publication notices. **Colecciones** lets you organize selections
+and share them with a stable link. Collections start private and remain
+separate from bookmarks.
+
 ## Quick start with Docker
 
 Install Git and Docker with the Compose v2 plugin, then run:

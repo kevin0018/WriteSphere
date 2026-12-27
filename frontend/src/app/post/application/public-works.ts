@@ -60,3 +60,15 @@ function idOf(route: ActivatedRouteSnapshot): string {
 export const resolveFeed = publicData<WorkPage>(() => '/public/works', ['genre', 'q', 'before', 'beforeId']);
 export const resolveProfile = publicData<Profile>((route) => '/public/authors/' + idOf(route), ['before', 'beforeId']);
 export const resolveWork = publicData<PublicWork>((route) => '/public/works/' + idOf(route));
+
+export interface SharedCollection {
+  id: string;
+  ownerId: string;
+  penName: string;
+  name: string;
+  works: PublicSummary[];
+}
+
+export const resolveCollection = publicData<SharedCollection>((route) => '/public/collections/' + idOf(route));
+
+export const resolveReposts = publicData<PublicSummary[]>((route) => '/public/authors/' + idOf(route) + '/reposts');

@@ -1,6 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router, RouterLink, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../app.routes';
 import { WorkPage } from '../../../post/application/public-works';
@@ -34,6 +35,66 @@ describe('Portada search', () => {
     router = TestBed.inject(Router);
   });
 
+  it('preserves the filtered return anchor and published verse without loading private data', async () => {
+    const work = { ...page.items[0], excerpt: 'Un verso\n\n  <i>Otro</i>' };
+    get.mockResolvedValue({ items: [work], next: null });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?genre=POEM&q=Luna', FeedPage);
+    const el = harness.routeNativeElement!;
+    const article = el.querySelector('#obra-obra-1')!;
+    const origin = '/?genre=POEM&q=Luna#obra-obra-1';
+    const links = harness.routeDebugElement!.queryAll(By.css('article a[href^="/obras/"]'));
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link.injector.get(RouterLink).state).toEqual({ fromList: origin });
+    expect(article.querySelector('h2 a')?.getAttribute('href')).toBe('/obras/obra-1');
+    expect(article.querySelector('.byline')?.getAttribute('href')).toBe('/autores/autor-1');
+    expect(article.querySelector('time')?.getAttribute('datetime')).toBe(work.publishedAt);
+    expect(article.querySelector('.verse')?.textContent).toBe(work.excerpt);
+    expect(article.querySelector('.verse i')).toBeNull();
+    expect(article.querySelector('a[href="/obras/obra-1#comentarios"]')).toBeTruthy();
+    expect(article.querySelector('a.follow')?.getAttribute('href')).toBe('/entrar');
+    await harness.navigateByUrl(origin, FeedPage);
+    expect(get).toHaveBeenCalledOnce();
+  });
+
+  it('opens the search field from the main navigation without filtering the SSR request', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?buscar=1', FeedPage);
+    expect(document.activeElement).toBe(harness.routeNativeElement?.querySelector('input[type=search]'));
+    expect(get.mock.lastCall?.[1].keys()).toEqual([]);
+  });
+
+  it('opens the card surface while leaving selections and modified clicks untouched', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?genre=POEM', FeedPage);
+    const sample = harness.routeNativeElement!.querySelector<HTMLElement>('.sample')!;
+    const navigation = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const selection = document.getSelection()!;
+    try {
+      selection.selectAllChildren(sample);
+      sample.click();
+      expect(navigation).not.toHaveBeenCalled();
+    } finally {
+      selection.removeAllRanges();
+    }
+    sample.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    expect(navigation).not.toHaveBeenCalled();
+    sample.click();
+    expect(navigation).toHaveBeenCalledWith(['/obras', 'obra-1'], {
+      state: { fromList: '/?genre=POEM#obra-obra-1' },
+    });
+  });
+
+  it('preserves complete verses and indicates that a longer poem continues', async () => {
+    const poem = 'Uno\nDos\nTres\n\nCuatro\nCinco\n\nSeis';
+    get.mockResolvedValue({ items: [{ ...page.items[0], excerpt: poem }], next: null });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/', FeedPage);
+    const article = harness.routeNativeElement!.querySelector('article')!;
+    expect(article.querySelector('.verse')?.textContent).toBe('Uno\nDos\nTres\n\nCuatro\nCinco');
+    expect(article.querySelector('.work-read-link')?.textContent).toContain('Leer más');
+  });
+
   it('resolves a shareable search and keeps the term in filter and pagination links', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/?q=canci%C3%B3n&q=ignorada&genre=POEM&before=old&beforeId=old-id', FeedPage);
@@ -45,7 +106,8 @@ describe('Portada search', () => {
     expect(el.textContent).toContain('Canción del mar');
 
     const link = (label: string) => {
-      const href = [...el.querySelectorAll('a')].find((a) => a.textContent?.trim().startsWith(label))
+      const href = [...el.querySelectorAll('a')].find((a) => a.textContent?.trim().startsWith(label)
+        || a.getAttribute('aria-label') === label)
         ?.getAttribute('href');
       return router.parseUrl(href!).queryParams;
     };

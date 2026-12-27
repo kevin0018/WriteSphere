@@ -47,6 +47,13 @@ class ApiDocumentationTests {
                 "/api/public/works", "/api/public/works/{id}", "/api/public/authors/{id}",
                 "/api/editor/works", "/api/editor/works/{id}", "/api/editor/works/{id}/publish",
                 "/api/editor/works/{id}/withdraw", "/api/bookshelf", "/api/bookshelf/{id}",
+                "/api/collections", "/api/collections/{id}", "/api/collections/{id}/works",
+                "/api/collections/{id}/works/{work}", "/api/public/collections/{id}",
+                "/api/following", "/api/following/latest", "/api/following/{id}",
+                "/api/notifications", "/api/notifications/{id}/read",
+                "/api/public/works/{work}/comments", "/api/works/{work}/comments", "/api/works/{work}/comments/{id}",
+                "/api/works/{id}/comments/{comment}/reports", "/api/likes", "/api/likes/{id}",
+                "/api/reposts", "/api/reposts/{id}", "/api/public/authors/{id}/reposts",
                 "/api/works/{id}/reports", "/api/moderation/reports", "/api/moderation/reports/{id}/resolve");
         assertThat(paths.path("/api/public/works").at("/get/security").isMissingNode()).isTrue();
         assertThat(paths.path("/api/csrf").at("/get/parameters").isMissingNode()).isTrue();
