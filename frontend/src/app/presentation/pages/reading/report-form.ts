@@ -7,7 +7,7 @@ import { Api, apiMessage } from '../../../shared/infrastructure/api';
   imports: [FormsModule],
   template: `
     <details #panel>
-      <summary>Reportar obra</summary>
+      <summary>Reportar {{ comment() ? 'comentario' : 'obra' }}</summary>
       <form class="form-stack" (ngSubmit)="report(panel)">
         <label>Motivo <textarea name="reason" rows="4" required maxlength="1000" [(ngModel)]="reason"></textarea></label>
         <button class="secondary" [disabled]="busy() || !reason.trim()">Enviar reporte</button>
@@ -20,6 +20,7 @@ import { Api, apiMessage } from '../../../shared/infrastructure/api';
 export class ReportForm {
   private readonly api = inject(Api);
   readonly id = input.required<string>();
+  readonly comment = input<string>();
   readonly error = signal('');
   readonly sent = signal(false);
   readonly busy = signal(false);
@@ -31,7 +32,8 @@ export class ReportForm {
     this.error.set('');
     this.sent.set(false);
     try {
-      await this.api.mutate('POST', '/works/' + this.id() + '/reports', { reason: this.reason.trim() });
+      const target = '/works/' + this.id() + (this.comment() ? '/comments/' + this.comment() : '');
+      await this.api.mutate('POST', target + '/reports', { reason: this.reason.trim() });
       this.sent.set(true);
       this.reason = '';
       panel.open = false;

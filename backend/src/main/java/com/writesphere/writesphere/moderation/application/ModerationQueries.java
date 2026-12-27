@@ -16,7 +16,7 @@ public class ModerationQueries {
     }
 
     public record Summary(UUID id, UUID workId, String title, String author, String reason, Instant createdAt,
-                          Report.Decision decision, Instant resolvedAt) {}
+                          Report.Decision decision, Instant resolvedAt, UUID commentId, String commentBody) {}
 
     public interface ReadModel {
         List<Summary> list(boolean resolved);

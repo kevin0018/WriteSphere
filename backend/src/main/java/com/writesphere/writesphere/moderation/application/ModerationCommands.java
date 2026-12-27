@@ -23,20 +23,23 @@ public class ModerationCommands {
         this.works = works;
     }
 
-    public record FileReport(UUID workId, UUID reporterId, String reason) {}
+    public record FileReport(UUID workId, UUID commentId, UUID reporterId, String reason) {}
     public record ResolveReport(UUID reportId, UUID moderatorId, Account.Role role,
                                 Report.Decision decision) {}
 
     public interface Reports {
-        boolean insertForVisibleWork(Report report);
+        boolean insertForVisibleTarget(Report report);
+        void hideComment(UUID commentId, Instant now);
         Optional<Report> lock(UUID id);
         void update(Report report);
     }
 
     public void handle(FileReport command) {
-        var report = Report.open(command.workId(), command.reporterId(), command.reason(), Instant.now());
-        if (!reports.insertForVisibleWork(report)) {
-            throw new ApplicationProblem(ApplicationProblem.Kind.NOT_FOUND, "work_not_found");
+        var report = Report.open(command.workId(), command.commentId(), command.reporterId(),
+                command.reason(), Instant.now());
+        if (!reports.insertForVisibleTarget(report)) {
+            throw new ApplicationProblem(ApplicationProblem.Kind.NOT_FOUND,
+                    command.commentId() == null ? "work_not_found" : "comment_not_found");
         }
     }
 
@@ -51,8 +54,12 @@ public class ModerationCommands {
         }
         Instant now = Instant.now();
         if (command.decision() == Report.Decision.HIDE) {
-            Work work = works.find(report.workId()).orElseThrow();
-            if (work.state() != Work.State.HIDDEN) works.update(work.hide(now));
+            if (report.commentId() != null) {
+                reports.hideComment(report.commentId(), now);
+            } else {
+                Work work = works.find(report.workId()).orElseThrow();
+                if (work.state() != Work.State.HIDDEN) works.update(work.hide(now));
+            }
         }
         reports.update(report.resolve(command.decision(), command.moderatorId(), now));
     }

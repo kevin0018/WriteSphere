@@ -151,3 +151,17 @@ transaction. Edits, repeated publication and republishing after withdrawal
 never deliver again. Unfollowing stops future deliveries. Old notices retain
 their read state and only surface while the work is published. There are no
 email or push deliveries.
+
+## Comments and moderation
+
+- `GET /api/public/works/{work}/comments` returns plain text comments newest
+  first (`id`, `authorId`, `penName`, `body`, `createdAt`).
+  `POST /api/works/{work}/comments` with `{"body":"Otra ola"}` returns the new
+  comment (201, nonblank, up to 2,000 characters). Only its writer can
+  `DELETE /api/works/{work}/comments/{id}` (204). Unavailable works and
+  inaccessible comments return 404. Deletion removes the text from view.
+- `POST /api/works/{work}/comments/{id}/reports` accepts the same reason as
+  work reports (204). Only one pending report per reader per target is kept.
+  The moderator queue includes `commentId` and `commentBody` for comments.
+  The existing resolve endpoint accepts DISMISS or HIDE. Hiding a comment
+  leaves the parent work intact. Resolved reports retain the audit history.

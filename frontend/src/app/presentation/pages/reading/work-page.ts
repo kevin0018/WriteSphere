@@ -1,4 +1,3 @@
-import { CollectionPicker } from './collection-picker';
 import { Component, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -6,12 +5,14 @@ import { PublicResult, PublicWork } from '../../../post/application/public-works
 import { genreLabels } from '../../../post/application/works';
 import { WorkText } from '../../components/layout/work-text';
 import { BookmarkButton } from './bookmark-button';
+import { CollectionPicker } from './collection-picker';
+import { Comments } from './comments';
 import { PublicError } from './public-error';
 import { ReportForm } from './report-form';
 import { SessionState } from '../../../user/application/session';
 
 @Component({
-  imports: [CollectionPicker, RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
+  imports: [Comments, CollectionPicker, RouterLink, WorkText, BookmarkButton, PublicError, ReportForm],
   template: `
     @if (result().value; as work) {
       <div class="column reading-page">
@@ -31,6 +32,7 @@ import { SessionState } from '../../../user/application/session';
             </div>
           }
         </article>
+        @for (id of [work.id]; track id) { <app-comments [id]="id" /> }
       </div>
     } @else { <app-public-error [status]="result().status" /> }
   `,

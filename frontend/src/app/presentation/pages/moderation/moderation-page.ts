@@ -11,6 +11,8 @@ interface Report {
   title: string;
   author: string;
   reason: string;
+  commentId: string | null;
+  commentBody: string | null;
   createdAt: string;
   decision: Decision | null;
   resolvedAt: string | null;
@@ -34,19 +36,21 @@ interface Report {
       @if (reports(); as items) {
         @for (report of items; track report.id) {
           <article class="work-card">
+            <p class="genre">{{ report.commentId ? 'Comentario' : 'Obra' }}</p>
             <h2>{{ report.title || 'Sin título' }}</h2>
             <p class="byline">{{ report.author }}</p>
-            <p class="excerpt">{{ report.reason }}</p>
+            @if (report.commentId) { <blockquote class="excerpt">{{ report.commentBody }}</blockquote> }
+            <p class="excerpt">Motivo del reporte · {{ report.reason }}</p>
             @if (report.resolvedAt; as date) {
-              <p>{{ report.decision === 'HIDE' ? 'Obra ocultada' : 'Reporte desestimado' }}
+              <p>{{ report.decision === 'HIDE' ? hiddenLabel(report) : 'Reporte desestimado' }}
                 · <time [attr.datetime]="date">{{ format(date) }}</time></p>
             } @else {
               <div class="toolbar">
                 <a [routerLink]="['/obras', report.workId]">Abrir obra</a>
                 <button brnButton type="button" class="secondary" [disabled]="busy()"
-                  (click)="resolve(report.id, 'DISMISS')">Desestimar</button>
+                  (click)="resolve(report, 'DISMISS')">Desestimar</button>
                 <button brnButton type="button" class="primary" [disabled]="busy()"
-                  (click)="resolve(report.id, 'HIDE')">Ocultar obra</button>
+                  (click)="resolve(report, 'HIDE')">Ocultar {{ report.commentId ? 'comentario' : 'obra' }}</button>
               </div>
             }
           </article>
@@ -87,15 +91,19 @@ export class ModerationPage {
     }
   }
 
-  async resolve(id: string, decision: Decision): Promise<void> {
+  hiddenLabel(report: Report): string {
+    return report.commentId ? 'Comentario ocultado' : 'Obra ocultada';
+  }
+
+  async resolve(report: Report, decision: Decision): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.status.set('');
     this.error.set('');
     try {
-      await this.api.mutate('POST', '/moderation/reports/' + id + '/resolve', { decision });
-      this.reports.update((reports) => reports?.filter((report) => report.id !== id) ?? null);
-      this.status.set(decision === 'HIDE' ? 'Obra ocultada.' : 'Reporte desestimado.');
+      await this.api.mutate('POST', '/moderation/reports/' + report.id + '/resolve', { decision });
+      this.reports.update((reports) => reports?.filter((item) => item.id !== report.id) ?? null);
+      this.status.set(decision === 'HIDE' ? this.hiddenLabel(report) + '.' : 'Reporte desestimado.');
     } catch (error) {
       this.error.set(apiMessage(error));
     } finally {

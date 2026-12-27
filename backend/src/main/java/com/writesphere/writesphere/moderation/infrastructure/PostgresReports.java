@@ -24,26 +24,41 @@ public class PostgresReports implements ModerationCommands.Reports, ModerationQu
     }
 
     @Override
-    public boolean insertForVisibleWork(Report report) {
+    public boolean insertForVisibleTarget(Report report) {
         return jdbc.sql("""
-                WITH visible AS (SELECT id FROM published_works WHERE id = :work),
+                WITH visible AS (
+                    SELECT id FROM published_works WHERE id = :work AND (
+                        CAST(:comment AS uuid) IS NULL OR EXISTS (
+                            SELECT 1 FROM work_comments WHERE work_id = :work AND id = :comment
+                            AND removed_at IS NULL AND hidden_at IS NULL FOR SHARE
+                        )
+                    ) FOR SHARE
+                ),
                 filed AS (
-                    INSERT INTO reports (id, work_id, reporter_id, reason, created_at)
-                    SELECT :id, id, :reporter, :reason, :created FROM visible
-                    ON CONFLICT (work_id, reporter_id) WHERE decision IS NULL DO NOTHING
+                    INSERT INTO reports (id, work_id, comment_id, reporter_id, reason, created_at)
+                    SELECT :id, id, :comment, :reporter, :reason, :created FROM visible
+                    ON CONFLICT DO NOTHING
                 )
                 SELECT EXISTS (SELECT 1 FROM visible)
                 """).param("work", report.workId()).param("id", report.id()).param("reporter", report.reporterId())
-                .param("reason", report.reason()).param("created", report.createdAt().atOffset(ZoneOffset.UTC))
+                .param("comment", report.commentId()).param("reason", report.reason())
+                .param("created", report.createdAt().atOffset(ZoneOffset.UTC))
                 .query(Boolean.class).single();
     }
 
     @Override
     public Optional<Report> lock(UUID id) {
         return jdbc.sql("SELECT * FROM reports WHERE id = ? FOR UPDATE").param(id).query((row, index) ->
-                new Report(id, row.getObject("work_id", UUID.class), row.getObject("reporter_id", UUID.class),
+                new Report(id, row.getObject("work_id", UUID.class), row.getObject("comment_id", UUID.class),
+                        row.getObject("reporter_id", UUID.class),
                         row.getString("reason"), instant(row, "created_at"), decision(row),
                         instant(row, "resolved_at"), row.getObject("moderator_id", UUID.class))).optional();
+    }
+
+    @Override
+    public void hideComment(UUID commentId, Instant now) {
+        jdbc.sql("UPDATE work_comments SET hidden_at = ? WHERE id = ? AND hidden_at IS NULL")
+                .params(now.atOffset(ZoneOffset.UTC), commentId).update();
     }
 
     @Override
@@ -58,14 +73,16 @@ public class PostgresReports implements ModerationCommands.Reports, ModerationQu
         String condition = resolved ? "r.decision IS NOT NULL" : "r.decision IS NULL";
         String order = resolved ? "r.resolved_at DESC, r.id DESC LIMIT 100" : "r.created_at, r.id";
         return jdbc.sql("""
-                SELECT r.*, w.title, a.pen_name FROM reports r
+                SELECT r.*, w.title, a.pen_name, c.body AS comment_body FROM reports r
                 JOIN works w ON w.id = r.work_id
-                JOIN accounts a ON a.id = w.author_id
-                WHERE
+                LEFT JOIN work_comments c ON c.id = r.comment_id
+                JOIN accounts a ON a.id = coalesce(c.author_id, w.author_id)
+                WHERE (r.comment_id IS NULL OR (w.state = 'PUBLISHED' AND c.removed_at IS NULL)) AND
                 """ + condition + " ORDER BY " + order).query((row, index) -> new ModerationQueries.Summary(
                 row.getObject("id", UUID.class), row.getObject("work_id", UUID.class),
                 row.getString("title"), row.getString("pen_name"), row.getString("reason"),
-                instant(row, "created_at"), decision(row), instant(row, "resolved_at"))).list();
+                instant(row, "created_at"), decision(row), instant(row, "resolved_at"),
+                row.getObject("comment_id", UUID.class), row.getString("comment_body"))).list();
     }
 
     private static Instant instant(ResultSet row, String column) throws SQLException {
